@@ -1,46 +1,40 @@
 import {toArray} from 'yma-tool';
-import {stub} from './util';
+import {captureBreadcrumb} from './breadcrumb';
+import {restoreAll, RestoreFn, stub} from './util';
 
-let replacement = function (rawFn, level) {
-    return function () {
-        const args = toArray(arguments);
-
-        captureBreadcrumb({
-            message: msg,
-            level: level,
-            category: 'console',
-        });
-
-        rawFn.apply(null, args);
-    };
-};
+const LEVELS = ['debug', 'info', 'warn', 'error', 'log', 'assert'] as const;
 
 let isInstalled = false;
+const restores: RestoreFn[] = [];
 
-export let rawDebug;
-export let rawInfo;
-export let rawWarn;
-export let rawError;
-export let rawLog;
-export let rawAssert;
-
+/**
+ * Capture console output as breadcrumbs (not exceptions).
+ */
 export function install() {
-    if (isInstalled) {
+    if (isInstalled || typeof console === 'undefined') {
         return;
     }
 
-    rawDebug = console.debug;
-    stub(console, 'debug', replacement);
-    rawInfo = console.info;
-    stub(console, 'info', replacement);
-    rawWarn = console.warn;
-    stub(console, 'warn', replacement);
-    rawError = console.error;
-    stub(console, 'error', replacement);
-    rawLog = console.log;
-    stub(console, 'log', replacement);
-    rawAssert = console.assert;
-    stub(console, 'assert', replacement);
+    for (let i = 0; i < LEVELS.length; i++) {
+        const level = LEVELS[i];
+        if (typeof (console as any)[level] !== 'function') {
+            continue;
+        }
+
+        restores.push(
+            stub(console as any, level, function (rawFn) {
+                return function () {
+                    const args = toArray(arguments);
+                    captureBreadcrumb({
+                        message: args.length === 1 ? args[0] : args,
+                        level: level === 'assert' ? 'error' : level,
+                        category: 'console',
+                    });
+                    return rawFn.apply(console, args);
+                };
+            }),
+        );
+    }
 
     isInstalled = true;
 }
@@ -50,12 +44,6 @@ export function uninstall() {
         return;
     }
 
-    console.debug = rawDebug;
-    console.info = rawInfo;
-    console.warn = rawWarn;
-    console.error = rawError;
-    console.log = rawLog;
-    console.assert = rawAssert;
-
+    restoreAll(restores);
     isInstalled = false;
 }

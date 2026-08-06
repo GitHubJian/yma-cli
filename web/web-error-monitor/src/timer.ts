@@ -1,81 +1,74 @@
 import {isFunction, toArray} from 'yma-tool';
-import {stub, wrap} from './util';
+import {getFunctionName, restoreAll, RestoreFn, stub, wrap} from './util';
 
 let isInstalled = false;
+const restores: RestoreFn[] = [];
 
-export let rawSetTimeout;
-export let rawSetInterval;
-export let rawRequestAnimationFrame;
+function wrapTimerCallback(handler: unknown, name: string) {
+    if (!isFunction(handler)) {
+        return handler;
+    }
 
+    return wrap(handler, {
+        mechanism: {
+            type: 'instrument',
+            handled: false,
+            data: {
+                function: name,
+                handler: getFunctionName(handler),
+            },
+        },
+    });
+}
+
+/**
+ * Wrap setTimeout / setInterval / requestAnimationFrame callbacks in try/catch
+ * (Sentry browserApiErrorsIntegration).
+ */
 export function install() {
     if (isInstalled) {
         return;
     }
 
-    rawSetTimeout = window.setTimeout;
-    stub(window, 'setTimeout', function (rawFn) {
-        return function (this) {
-            let args = toArray(arguments) as [handler: () => void, timeout?: number];
-            const handler = args[0];
+    restores.push(
+        stub(window, 'setTimeout', function (rawFn) {
+            return function (this: Window) {
+                const args = toArray(arguments) as [handler: TimerHandler, timeout?: number];
+                args[0] = wrapTimerCallback(args[0], 'setTimeout') as TimerHandler;
 
-            if (isFunction(handler)) {
-                args[0] = wrap(handler, {
-                    mechanism: {
-                        type: 'instrument',
-                        data: {
-                            function: rawFn.name || '<anonymous>',
-                        },
-                    },
-                });
-            }
+                if (rawFn.apply) {
+                    return rawFn.apply(this, args);
+                }
+                return (rawFn as Function)(args[0], args[1] || 0);
+            };
+        }),
+    );
 
-            if (rawFn.apply) {
-                return rawFn.apply(this, args);
-            }
-            return rawFn(args[0], args[1] || 0);
-        };
-    });
+    restores.push(
+        stub(window, 'setInterval', function (rawFn) {
+            return function (this: Window) {
+                const args = toArray(arguments) as [handler: TimerHandler, timeout?: number];
+                args[0] = wrapTimerCallback(args[0], 'setInterval') as TimerHandler;
 
-    rawSetInterval = window.setInterval;
-    stub(window, 'setInterval', function (rawFn) {
-        return function (this) {
-            let args = toArray(arguments) as [handler: () => void, timeout?: number];
-            const handler = args[0];
+                if (rawFn.apply) {
+                    return rawFn.apply(this, args);
+                }
+                return (rawFn as Function)(args[0], args[1] || 0);
+            };
+        }),
+    );
 
-            if (isFunction(handler)) {
-                args[0] = wrap(handler, {
-                    mechanism: {
-                        type: 'instrument',
-                        data: {
-                            function: rawFn.name || '<anonymous>',
-                        },
-                    },
-                });
-            }
-
-            if (rawFn.apply) {
-                return rawFn.apply(this, args);
-            }
-            return rawFn(args[0], args[1] || 0);
-        };
-    });
-
-    rawRequestAnimationFrame = window.requestAnimationFrame;
-    stub(window, 'requestAnimationFrame', function (rawFn) {
-        return function (callback) {
-            return rawFn(
-                wrap(callback, {
-                    mechanism: {
-                        type: 'hijack',
-                        data: {
-                            func: 'requestAnimationFrame',
-                            handler: (rawFn && rawFn.name) || '<anonymous>',
-                        },
-                    },
-                }),
-            );
-        };
-    });
+    if (typeof window.requestAnimationFrame === 'function') {
+        restores.push(
+            stub(window, 'requestAnimationFrame', function (rawFn) {
+                return function (callback: FrameRequestCallback) {
+                    return rawFn(
+                        wrapTimerCallback(callback, 'requestAnimationFrame') as FrameRequestCallback,
+                    );
+                };
+            }),
+        );
+    }
 
     isInstalled = true;
 }
@@ -85,9 +78,6 @@ export function uninstall() {
         return;
     }
 
-    window.setTimeout = rawSetTimeout;
-    window.setInterval = rawSetInterval;
-    window.requestAnimationFrame = rawRequestAnimationFrame;
-
+    restoreAll(restores);
     isInstalled = false;
 }
