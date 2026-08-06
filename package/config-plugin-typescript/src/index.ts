@@ -7,7 +7,7 @@ export default async function (api: PluginAPI) {
 
         chain.resolveLoader.modules.prepend(path.join(__dirname, 'node_modules'));
 
-        const tsRule = chain.module.rule('ts').test(/\.ts$/);
+        const tsRule = chain.module.rule('ts').test(/\.tsx?$/);
 
         tsRule.use('babel-loader').loader(require.resolve('babel-loader'));
 
@@ -17,6 +17,7 @@ export default async function (api: PluginAPI) {
             .options({
                 transpileOnly: true,
                 appendTsSuffixTo: ['\\.vue$'],
+                appendTsxSuffixTo: ['\\.vue$'],
                 happyPackMode: api.isProd,
             });
     };

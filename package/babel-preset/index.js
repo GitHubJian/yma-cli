@@ -64,16 +64,31 @@ module.exports = function (context, options = {}) {
             jsxOptions = options.jsx;
         }
 
-        let vueVersion = 2;
+        let reactVersion = null;
+        try {
+            const React = require('react');
+            reactVersion = semver.major(React.version);
+        } catch (e) {}
+
+        let vueVersion = null;
         try {
             const Vue = require('vue');
             vueVersion = semver.major(Vue.version);
         } catch (e) {}
 
-        if (vueVersion === 2) {
-            presets.push([require('@vue/babel-preset-jsx'), jsxOptions]);
+        if (reactVersion) {
+            presets.push([
+                require('@babel/preset-react'),
+                {
+                    runtime: reactVersion >= 17 ? 'automatic' : 'classic',
+                    development: process.env.NODE_ENV === 'development',
+                    ...jsxOptions,
+                },
+            ]);
         } else if (vueVersion === 3) {
             plugins.push([require('@vue/babel-plugin-jsx'), jsxOptions]);
+        } else if (vueVersion === 2) {
+            presets.push([require('@vue/babel-preset-jsx'), jsxOptions]);
         }
     }
 

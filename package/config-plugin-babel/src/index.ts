@@ -47,7 +47,7 @@ export default async function (api: PluginAPI) {
 
         const jsRule = chain.module
             .rule('js')
-            .test(/\.m?js$/)
+            .test(/\.m?jsx?$/)
             .exclude.add(filepath => {
                 const SHOULD_SKIP = true;
                 const SHOULD_TRANSPILE = false;
