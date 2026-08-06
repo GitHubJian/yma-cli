@@ -1,5 +1,6 @@
 import CssMinimizerPlugin from 'css-minimizer-webpack-plugin';
 import {loadOptions} from 'yma-shared-util';
+import postcssRtlcss from 'postcss-rtlcss';
 import PluginAPI from '..';
 import Chain from '../../chain';
 import getAssetPath from '../util/get-asset-path';
@@ -18,21 +19,31 @@ const isTiled = process.env.YMA_OUTPUT_TILED == 'true';
 
 function postcssGlobalSelector(options) {
     const prefix = options.prefix;
-    const fallback = options.fallback;
-
+    const handler = options.handler;
     return {
         postcssPlugin: 'postcss-global-selector',
         Rule(rule) {
-            if (prefix.length > 0) {
-                fallback(rule);
-
+            // 若返回 true，则屏蔽内部处理器
+            const result = handler(rule);
+            if (!result) {
                 rule.selectors = rule.selectors.map(selector => {
-                    if (['html', 'body'].includes(selector)) {
-                        return `${prefix}-${selector}`;
+                    if (selector.startsWith('.ignore')) {
+                        return selector;
                     }
 
-                    if (selector.indexOf(prefix) > -1 || selector.indexOf('ignore') !== -1) {
+                    if (/\[dir=rtl\]/.test(selector)) {
                         return selector;
+                    }
+                    if (/\[theme=\]/.test(selector)) {
+                        return selector;
+                    }
+
+                    if (selector.indexOf(prefix) > -1) {
+                        return selector;
+                    }
+
+                    if (['html', 'body'].includes(selector)) {
+                        return `${prefix}-${selector}`;
                     }
 
                     return `${prefix}-html ${selector}`;
@@ -46,16 +57,24 @@ export default function (api: PluginAPI) {
     api.chainWebpack((chain: Chain) => {
         const shadowMode = false;
         const sourceMap = false;
-        const {publicPath, extract = api.isProd, loaderOptions = {}} = api.projectOptions.css || {};
+        const {
+            publicPath,
+            extract = api.isProd,
+            loaderOptions = {},
+        } = api.projectOptions.css || {};
 
         const shouldExtract = extract !== false && !shadowMode;
 
         let filename;
         if (isTiled) {
-            filename = `[name]${api.projectOptions.filenameHashing ? '.[contenthash:8]' : ''}.css`;
+            filename = `[name]${
+                api.projectOptions.filenameHashing ? '.[contenthash:8]' : ''
+            }.css`;
         } else {
             filename = getAssetPath(
-                `css/[name]${api.projectOptions.filenameHashing ? '.[contenthash:8]' : ''}.css`,
+                `css/[name]${
+                    api.projectOptions.filenameHashing ? '.[contenthash:8]' : ''
+                }.css`,
                 api.projectOptions.assetsDir,
             );
         }
@@ -70,12 +89,18 @@ export default function (api: PluginAPI) {
 
         const cssPublicPath = publicPath
             ? publicPath
-            : '../'.repeat(extractOptions.filename.replace(/^\.[\/\\]/, '').split(/[\/\\]/g).length - 1);
+            : '../'.repeat(
+                  extractOptions.filename
+                      .replace(/^\.[\/\\]/, '')
+                      .split(/[\/\\]/g).length - 1,
+              );
 
         const plugins: any[] = [];
         const postcssLoaderOptions = loaderOptions.postcss || {};
 
-        const browsers = loadOptions<string[]>('browserslist.config.js', api.context) || GLOBAL_BROWSERS_LIST;
+        const browsers =
+            loadOptions<string[]>('browserslist.config.js', api.context) ||
+            GLOBAL_BROWSERS_LIST;
 
         plugins.push([
             'postcss-preset-env',
@@ -84,12 +109,17 @@ export default function (api: PluginAPI) {
             },
         ]);
 
-        plugins.push([
-            postcssGlobalSelector({
-                prefix: postcssLoaderOptions.prefix || '',
-                fallback: postcssLoaderOptions.fallback || function () {},
-            }),
-        ]);
+        if (!!postcssLoaderOptions.rtlcssOptions) {
+            plugins.push([postcssRtlcss(postcssLoaderOptions.rtlcssOptions)]);
+        }
+
+        if (!!postcssLoaderOptions.globalSelectorOptions) {
+            plugins.push([
+                postcssGlobalSelector(
+                    postcssLoaderOptions.globalSelectorOptions,
+                ),
+            ]);
+        }
 
         const postcssOptions = {
             postcssOptions: {
@@ -97,31 +127,46 @@ export default function (api: PluginAPI) {
             },
         };
 
-        function createCSSRule(lang: string, test: RegExp, loader?: string, options: Record<string, any> = {}): void {
+        function createCSSRule(
+            lang: string,
+            test: RegExp,
+            loader?: string,
+            options: Record<string, any> = {},
+        ): void {
             function applyLoaders(rule: Chain.Rule<Chain.Rule<Chain.Module>>) {
                 if (shouldExtract) {
                     rule.use('extract-css-loader')
-                        .loader(require.resolve('mini-css-extract-plugin/dist/loader.js'))
+                        .loader(
+                            require.resolve(
+                                'mini-css-extract-plugin/dist/loader.js',
+                            ),
+                        )
                         .options({
                             publicPath: cssPublicPath,
                             esModule: false,
                         });
                 } else {
-                    rule.use('style-loader').loader(require.resolve('style-loader')).options({});
+                    rule.use('style-loader')
+                        .loader(require.resolve('style-loader'))
+                        .options({});
                 }
 
-                rule.use('css-loader').loader(require.resolve('css-loader')).options({
-                    sourceMap,
-                });
+                rule.use('css-loader')
+                    .loader(require.resolve('css-loader'))
+                    .options({
+                        sourceMap,
+                    });
 
-                rule.use('postcss-loader').loader(require.resolve('postcss-loader')).options(
-                    Object.assign(
-                        {
-                            sourceMap,
-                        },
-                        postcssOptions,
-                    ),
-                );
+                rule.use('postcss-loader')
+                    .loader(require.resolve('postcss-loader'))
+                    .options(
+                        Object.assign(
+                            {
+                                sourceMap,
+                            },
+                            postcssOptions,
+                        ),
+                    );
 
                 if (loader) {
                     let resolvedLoader;
@@ -153,12 +198,19 @@ export default function (api: PluginAPI) {
 
         createCSSRule('css', /\.css$/);
 
-        createCSSRule('scss', /\.scss$/, 'sass-loader', Object.assign({}, loaderOptions.scss || loaderOptions.sass));
+        createCSSRule(
+            'scss',
+            /\.scss$/,
+            'sass-loader',
+            Object.assign({}, loaderOptions.scss || loaderOptions.sass),
+        );
 
         createCSSRule('less', /\.less$/, 'less-loader');
 
         if (shouldExtract) {
-            chain.plugin('extract-css').use(require('mini-css-extract-plugin'), [extractOptions]);
+            chain
+                .plugin('extract-css')
+                .use(require('mini-css-extract-plugin'), [extractOptions]);
 
             if (api.isProd) {
                 chain.optimization.minimizer('css').use(CssMinimizerPlugin, [

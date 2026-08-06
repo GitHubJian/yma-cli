@@ -36,6 +36,7 @@
         "postcss": "8.4.12",
         "postcss-loader": "6.2.1",
         "postcss-preset-env": "7.4.3",
+        "postcss-rtlcss": "4.0.1",
         "sass": "1.69.5",
         "sass-loader": "13.3.2",
         "style-loader": "3.3.1",
