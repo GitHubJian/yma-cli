@@ -1,0 +1,21 @@
+declare const _default: {
+    printWidth: number;
+    tabWidth: number;
+    useTabs: boolean;
+    semi: boolean;
+    singleQuote: boolean;
+    quoteProps: "as-needed";
+    jsxSingleQuote: boolean;
+    trailingComma: "all";
+    bracketSpacing: boolean;
+    bracketSameLine: boolean;
+    jsxBracketSameLine: boolean;
+    arrowParens: "avoid";
+    proseWrap: "never";
+    htmlWhitespaceSensitivity: "ignore";
+    endOfLine: "lf";
+    embeddedLanguageFormatting: "off";
+    singleAttributePerLine: boolean;
+    plugins: never[];
+};
+export default _default;

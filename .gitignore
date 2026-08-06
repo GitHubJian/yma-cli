@@ -72,7 +72,6 @@ Thumbs.db
 
 # build assets
 output
-dist
 dll
 static
 .serve
