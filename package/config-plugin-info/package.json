@@ -1,0 +1,28 @@
+{
+    "name": "yma-config-plugin-info",
+    "version": "1.0.53",
+    "description": "Webpack 打包时的信息插件",
+    "main": "./dist/index.js",
+    "scripts": {
+        "init": "del-cli -f package-lock.json && npm install",
+        "start": "npm run build -- -w",
+        "build": "npm run clean && tsc -p src",
+        "clean": "del-cli -f dist",
+        "link": "npm link",
+        "publish": "npm publish"
+    },
+    "files": [
+        "bin",
+        "dist",
+        "public"
+    ],
+    "dependencies": {
+        "yma-shared-util": "^1.0.53"
+    },
+    "devDependencies": {
+        "yma-config-plugin": "^1.0.53"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC"
+}

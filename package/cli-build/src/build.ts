@@ -2,7 +2,7 @@ import path from 'path';
 import fs from 'fs-extra';
 import webpack, {Configuration} from 'webpack';
 import {BundleAnalyzerPlugin} from 'webpack-bundle-analyzer';
-import {done, log, logWithSpinner, stopSpinner, chalk} from 'yma-shared-util';
+import {done, log, logWithSpinner, stopSpinner, chalk, resolvePkg} from 'yma-shared-util';
 import WebpackAPI, {ProjectOptions} from 'yma-config-plugin';
 import formatStats from './util/format-stats';
 
@@ -15,12 +15,18 @@ const modifyConfig = (config: Configuration, fn: (config: Configuration) => void
 };
 
 export interface BuildOptions {
-    report: boolean;
+    report?: boolean;
+    version?: string;
 }
 
 export default async function build(options: BuildOptions, api: WebpackAPI): Promise<void> {
     log();
-    logWithSpinner('Building App for production...');
+
+    const pkg = resolvePkg(api.context) as {version: string};
+    const releaseVersion = options.version || pkg.version || '0.0.0';
+
+    process.env.YMA_RELEASE_VERSION = releaseVersion;
+    log(`process.env.YMA_RELEASE_VERSION = ${releaseVersion}`, 'BUILD');
 
     const webpackConfig = await api.toConfig();
 
@@ -44,6 +50,8 @@ export default async function build(options: BuildOptions, api: WebpackAPI): Pro
     }
 
     await fs.emptyDirSync(targetDir);
+
+    logWithSpinner('Building App for production...');
 
     return new Promise((resolve, reject) => {
         webpack(webpackConfig, (err, stats) => {

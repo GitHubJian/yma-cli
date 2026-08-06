@@ -17,6 +17,15 @@ export = {
                 type: 'string',
                 description: 'Entry 入口类型(spa|mpa|dll)',
                 default: 'mpa',
+            })
+            .options('semver', {
+                type: 'string',
+                description: '本次构建的版本(0.0.0)',
+            })
+            .options('report', {
+                type: 'string',
+                description: '是否生成构建报告',
+                default: false,
             });
     },
     handler: async function (argv) {

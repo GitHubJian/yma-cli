@@ -3,7 +3,7 @@ import {resolvePkg} from 'yma-shared-util';
 
 export interface PluginOptions {
     name: string;
-    default: boolean;
+    useDefault: boolean;
     filetype: false | 'hash' | 'min';
 }
 
@@ -13,10 +13,12 @@ export default function (api: PluginAPI, pluginOptions: Partial<PluginOptions> =
 
     api.chainWebpack((chain: Chain) => {
         const filename = `[name]${api.isProd && api.projectOptions.filenameHashing ? '.[contenthash:8]' : ''}.js`;
+        const chunkFilename = `${name}-[name]${api.isProd && api.projectOptions.filenameHashing ? '.[contenthash:8]' : ''}.js`;
 
-        chain.output.filename(filename).chunkFilename(filename).library(name).libraryTarget('umd');
+        // 调整 emitAssets 的文件名
+        chain.output.filename(filename).chunkFilename(chunkFilename).library(name).libraryTarget('umd');
 
-        if (pluginOptions.default) {
+        if (pluginOptions.useDefault) {
             chain.output.libraryExport('default');
         }
     });
