@@ -1,139 +1,215 @@
-enum Status {
+export enum Status {
     ERROR = 'Error',
     OK = 'OK',
 }
 
-interface WhitescreenOptions {
-    xPathSelectors?: string[];
-    hasSkeleton?: boolean;
-    callback: ({status, st}: {status: Status; st: number | null}) => void;
+export interface WhitescreenCallbackPayload {
+    status: Status;
+    st: number | null;
 }
 
-function whitescreen(
-    {xPathSelectors, hasSkeleton, callback}: WhitescreenOptions = {
-        xPathSelectors: ['html', 'body', '#app'],
-        hasSkeleton: false,
-        callback: () => {},
-    },
-) {
-    const current: string[] = []; // 采样结果
-    const workInProgress: string[] = []; // 当前采样节点
-    let _whiteLoopNum = 0;
+export interface WhitescreenOptions {
+    /** 视为空白的容器选择器，实际为 CSS 片段 */
+    xPathSelectors?: string[];
+    /** 是否启用骨架屏对比 */
+    hasSkeleton?: boolean;
+    /** 持续白屏时的最大轮询次数，达到后停止。默认 10 */
+    maxLoop?: number;
+    callback?: (payload: WhitescreenCallbackPayload) => void;
+}
 
-    function timerFunc() {
+export interface WhitescreenMonitor {
+    stop: () => void;
+}
+
+const DEFAULT_SELECTORS = ['html', 'body', '#app'];
+const DEFAULT_MAX_LOOP = 10;
+
+function whitescreen({
+    xPathSelectors = DEFAULT_SELECTORS,
+    hasSkeleton = false,
+    maxLoop = DEFAULT_MAX_LOOP,
+    callback = () => {},
+}: WhitescreenOptions = {}): WhitescreenMonitor {
+    const current: string[] = [];
+    const workInProgress: string[] = [];
+    let skeletonLoopNum = 0;
+    let whiteLoopNum = 0;
+    let timer: null | number = null;
+    let lastStatus: Status | null = null;
+    let stopped = false;
+
+    function stopTimer() {
+        if (timer !== null) {
+            clearInterval(timer);
+            timer = null;
+        }
+    }
+
+    function onLoad() {
+        scheduleSample();
+    }
+
+    function stop() {
+        stopped = true;
+        stopTimer();
+        window.removeEventListener('load', onLoad);
+    }
+
+    function getMonitorSt(): number | null {
+        // @ts-ignore
+        return window.__whitescreen_monitor_st__ || null;
+    }
+
+    function emit(status: Status) {
+        if (stopped || lastStatus === status) {
+            return;
+        }
+        lastStatus = status;
+        callback({
+            status,
+            st: getMonitorSt(),
+        });
+    }
+
+    function scheduleSample() {
+        if (stopped) {
+            return;
+        }
+
         if ('requestIdleCallback' in window) {
-            window.requestIdleCallback(deadline => {
-                if (deadline.timeRemaining() > 0) {
+            // timeout 保证繁忙时仍会采样，避免 timeRemaining === 0 时整轮空转
+            window.requestIdleCallback(() => {
+                if (!stopped) {
                     sampling();
                 }
-            });
+            }, {timeout: 1000});
         } else {
             sampling();
         }
     }
 
-    let timer: null | number = null;
-    function main(): void {
-        if (timer) {
+    function startPolling(): void {
+        if (stopped || timer !== null) {
             return;
         }
         timer = window.setInterval(() => {
             if (hasSkeleton) {
-                _whiteLoopNum++;
+                skeletonLoopNum++;
                 workInProgress.length = 0;
             }
-
-            timerFunc();
+            scheduleSample();
         }, 1000);
     }
 
     function sampling() {
+        if (stopped) {
+            return;
+        }
+
         let emptyPoints = 0;
         for (let i = 1; i <= 9; i++) {
             const xElements = document.elementsFromPoint((window.innerWidth * i) / 10, window.innerHeight / 2);
             const yElements = document.elementsFromPoint(window.innerWidth / 2, (window.innerHeight * i) / 10);
 
-            if (isContainer(xElements[0] as HTMLElement)) {
+            if (isContainer(xElements[0] as Element | undefined)) {
                 emptyPoints++;
             }
 
             if (i != 5) {
-                if (isContainer(yElements[0] as HTMLElement)) {
+                if (isContainer(yElements[0] as Element | undefined)) {
                     emptyPoints++;
                 }
             }
         }
 
-        // 页面正常渲染，停止轮训
+        // 页面出现非容器内容
         if (emptyPoints !== 17) {
             if (hasSkeleton) {
-                if (!_whiteLoopNum) {
-                    return main();
+                // 首帧已采到内容：启动轮询，用后续帧对比骨架是否被替换
+                if (!skeletonLoopNum) {
+                    startPolling();
+                    return;
                 }
 
+                // 骨架屏未替换：选择器序列未变化
                 if (current.join() === workInProgress.join()) {
-                    return callback({
-                        // @ts-ignore
-                        st: window.__whitescreen_monitor_st__ || null,
-                        status: Status.ERROR,
-                    });
+                    emit(Status.ERROR);
+                    stop();
+                    return;
                 }
             }
 
-            if (timer) {
-                clearTimeout(timer);
-                timer = null;
-            }
-        } else {
-            if (!timer) {
-                main();
-            }
+            emit(Status.OK);
+            stop();
+            return;
         }
 
-        // 17个点都是容器节点算作白屏
-        callback({
-            // @ts-ignore
-            st: window.__whitescreen_monitor_st__ || null,
-            status: emptyPoints === 17 ? Status.ERROR : Status.OK,
-        });
+        // 持续白屏
+        whiteLoopNum++;
+        emit(Status.ERROR);
+        startPolling();
+
+        if (whiteLoopNum >= maxLoop) {
+            stop();
+        }
     }
 
-    function isContainer(el: HTMLElement) {
+    function isContainer(el: Element | undefined) {
+        if (!el) {
+            return true;
+        }
+
         const selector = getSelector(el);
 
         if (hasSkeleton) {
-            _whiteLoopNum ? workInProgress.push(selector) : current.push(selector);
+            skeletonLoopNum ? workInProgress.push(selector) : current.push(selector);
         }
 
-        return xPathSelectors?.indexOf(selector) != -1;
+        return xPathSelectors.indexOf(selector) !== -1;
     }
 
-    function getSelector(el: HTMLElement) {
+    function getSelector(el: Element) {
         if (el.id) {
             return '#' + el.id;
-        } else if (el.className) {
+        }
+
+        const className = getClassName(el);
+        if (className) {
             return (
                 '.' +
-                el.className
-                    .split(' ')
-                    .filter((item: string) => !!item)
+                className
+                    .split(/\s+/)
+                    .filter(item => !!item)
                     .join('.')
             );
         }
+
         return el.nodeName.toLowerCase();
     }
 
-    if (hasSkeleton) {
-        if (document.readyState !== 'complete') {
-            timerFunc();
+    function getClassName(el: Element): string {
+        const {className} = el;
+        if (typeof className === 'string') {
+            return className;
         }
-    } else {
-        if (document.readyState === 'complete') {
-            timerFunc();
-        } else {
-            window.addEventListener('load', timerFunc);
+        // SVGElement.className 为 SVGAnimatedString
+        if (className && typeof (className as SVGAnimatedString).baseVal === 'string') {
+            return (className as SVGAnimatedString).baseVal;
         }
+        return el.getAttribute('class') || '';
     }
+
+    if (hasSkeleton) {
+        // 尽早采首帧；页面已 complete 时也启动，避免晚初始化失效
+        scheduleSample();
+    } else if (document.readyState === 'complete') {
+        scheduleSample();
+    } else {
+        window.addEventListener('load', onLoad);
+    }
+
+    return {stop};
 }
 
 export default whitescreen;
