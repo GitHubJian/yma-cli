@@ -1,0 +1,39 @@
+{
+    "name": "yma-test-vue",
+    "version": "1.0.11",
+    "description": "YMA Test 包装函数（Vue）",
+    "main": "./src/index.js",
+    "scripts": {
+        "init": "del-cli -f package-lock.json && npm install",
+        "start": "npm run build -- -w",
+        "build": "",
+        "clean": "del-cli -f dist",
+        "link": "npm link"
+    },
+    "files": ["bin", "dist", "public"],
+    "dependencies": {
+        "@vue/test-utils": "1.3.6",
+        "@vue/vue2-jest": "27.0.0",
+        "jest": "27.5.1",
+        "jest-axe": "7.0.0",
+        "jest-serializer-vue": "2.0.2",
+        "jest-transform-stub": "2.0.0",
+        "jest-watch-typeahead": "1.0.0",
+        "sinon": "13.0.2",
+        "ts-jest": "27.1.4",
+        "typescript": "5.1.6",
+        "vue": "2.6.11",
+        "vue-template-compiler": "2.6.11"
+    },
+    "peerDependencies": {
+        "vue": "^2.6.0"
+    },
+    "peerDependenciesMeta": {
+        "vue": {
+            "optional": true
+        }
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC"
+}
