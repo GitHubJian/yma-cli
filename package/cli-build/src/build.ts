@@ -16,17 +16,24 @@ const modifyConfig = (config: Configuration, fn: (config: Configuration) => void
 
 export interface BuildOptions {
     report?: boolean;
-    version?: string;
+    tag?: string;
 }
 
 export default async function build(options: BuildOptions, api: WebpackAPI): Promise<void> {
     log();
 
     const pkg = resolvePkg(api.context) as {version: string};
-    const releaseVersion = options.version || pkg.version || '0.0.0';
+    const releaseTag = options.tag || pkg.version || '0.0.0';
 
-    process.env.YMA_RELEASE_VERSION = releaseVersion;
-    log(`process.env.YMA_RELEASE_VERSION = ${releaseVersion}`, 'BUILD');
+    process.env.YMA_RELEASE_TAG = releaseTag;
+
+    if (!options.tag) {
+        log(`No release tag specified; using package.json version: ${releaseTag}`, 'BUILD');
+    } else {
+        log(`Release tag: ${releaseTag}`, 'BUILD');
+    }
+
+    log();
 
     const webpackConfig = await api.toConfig();
 

@@ -16,6 +16,17 @@ function slash(path) {
     return path.replace(/\\/g, '/');
 }
 
+/** 去掉路径与已知压缩扩展名，只保留文件名主体 */
+function normalizeOutputName(name?: string): string {
+    if (!name || !name.trim()) {
+        return '';
+    }
+
+    let base = path.basename(name.trim());
+    base = base.replace(/\.(tar\.gz|tgz|tar|zip)$/i, '');
+    return base;
+}
+
 export interface ZipOption {
     foldername: string;
     others: string[];
@@ -23,22 +34,30 @@ export interface ZipOption {
     includes: string[];
     timestamp: boolean;
     cwd: string;
+    /** 输出文件名（不含扩展名）；未传时默认 output */
+    output?: string;
 }
 
 export default function zip(
-    {foldername, others, ziptype, includes, timestamp, cwd}: ZipOption,
+    {foldername, others, ziptype, includes, timestamp, cwd, output: outputName}: ZipOption,
     callback: (error: Error | null, data: any) => void,
 ) {
     console.log();
     console.log('[Zip] 正在压缩...\n');
 
+    // 临时 staging 目录固定为 output，避免自定义命名误清空用户目录
     const tempfolder = 'output';
+    const basename = normalizeOutputName(outputName) || tempfolder;
 
-    // 移除 output-*.{zip} 文件
-    const zips = glob.sync(path.resolve(cwd, `${tempfolder}-*.*`), {
+    // 移除同名前缀的历史压缩包
+    const zips = glob.sync(path.resolve(cwd, `${basename}-*.*`), {
         nodir: true,
         windowsPathsNoEscape: true,
     });
+    const exactZip = path.resolve(cwd, `${basename}.${ziptype}`);
+    if (fs.existsSync(exactZip)) {
+        zips.push(exactZip);
+    }
     for (let i = 0; i < zips.length; i++) {
         const z = zips[i];
         fse.removeSync(z);
@@ -97,9 +116,8 @@ export default function zip(
         console.warn(notdoneFilepath.join('\n'));
     }
 
-    //  创建临时文件夹
     const t = dayjs().format('MMDDHHmm');
-    const zipfilepath = dest + (timestamp ? '-' + t : '') + '.' + ziptype;
+    const zipfilepath = path.resolve(cwd, basename + (timestamp ? '-' + t : '') + '.' + ziptype);
     fse.ensureFileSync(zipfilepath);
     const zipfilename = path.basename(zipfilepath);
 

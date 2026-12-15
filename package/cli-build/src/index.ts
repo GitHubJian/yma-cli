@@ -18,7 +18,7 @@ export = {
                 description: 'Entry 入口类型(spa|mpa|dll)',
                 default: 'mpa',
             })
-            .options('semver', {
+            .options('tag', {
                 type: 'string',
                 description: '本次构建的版本(0.0.0)',
             })

@@ -6,9 +6,11 @@ export interface ZipOption {
     type: 'zip' | 'tar' | 'tar.gz';
     tag: boolean;
     extnames: string[];
+    /** 输出文件名（不含扩展名）；未传时默认 output */
+    output?: string;
 }
 
-export default function (name: string, others: string[], {cwd, type, extnames, tag}: ZipOption) {
+export default function (name: string, others: string[], {cwd, type, extnames, tag, output}: ZipOption) {
     zip(
         {
             foldername: name,
@@ -17,6 +19,7 @@ export default function (name: string, others: string[], {cwd, type, extnames, t
             includes: extnames || [],
             timestamp: tag !== false,
             cwd: cwd,
+            output: output,
         },
         function (err, data) {
             if (!err) {

@@ -36,6 +36,12 @@ export = {
             default: '.html,.js,.css,.json',
         });
 
+        yargs.options('output', {
+            alias: 'o',
+            type: 'string',
+            description: '输出文件名（不含扩展名），默认 output',
+        });
+
         return yargs;
     },
     handler: async function (argv) {
@@ -59,6 +65,7 @@ export = {
                 type: argv.type,
                 tag: !!argv.tag,
                 extnames: extnames,
+                output: argv.output,
             });
         } catch (e) {
             console.error(e);
