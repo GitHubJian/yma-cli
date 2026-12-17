@@ -24,7 +24,7 @@
     "devDependencies": {
         "@types/node": "20.4.4",
         "lerna": "6.5.1",
-        "typescript": "4.7.4",
+        "typescript": "5.1.6",
         "yarn": "1.22.19"
     },
     "repository": {

@@ -4,6 +4,7 @@ import prettier from 'prettier';
 import isDir from '../util/is-dir';
 import findFiles from '../util/find-files';
 import options from './options';
+import {error} from 'yma-shared-util';
 
 const Parser = {
     '.xml': 'html',
@@ -60,7 +61,10 @@ function format(filepath): null | Error {
 
         return null;
     } catch (e) {
-        return e as Error;
+        error('Prettier ', '[YMA Lint Error]');
+        error((e as Error).message);
+
+        throw e
     }
 }
 

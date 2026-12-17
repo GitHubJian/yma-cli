@@ -46,10 +46,14 @@ function getVersion(defaultValue) {
         const range = getVersionRange();
 
         if (range) {
-            const v = major(minVersion(range));
+            const min = minVersion(range);
 
-            if (v === 2 || v === 3) {
-                return v;
+            if (min) {
+                const v = major(min);
+
+                if (v === 2 || v === 3) {
+                    return v;
+                }
             }
         }
     }

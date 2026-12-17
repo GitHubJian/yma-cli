@@ -2,6 +2,7 @@ import path from 'path';
 import {lint as standalone, LinterResult, LintResult} from 'stylelint';
 import findFiles from '../util/find-files';
 import isDir from '../util/is-dir';
+import {error} from 'yma-shared-util';
 
 function classify(paths): string[] {
     const extnames = ['.less', '.css', '.vue'];
@@ -79,7 +80,14 @@ export default async function (files, cwd): Promise<LinterResult> {
         configBasedir: __dirname,
     };
 
-    const linterResult = await standalone(options);
+    try {
+        const linterResult = await standalone(options);
 
-    return linterResult;
+        return linterResult;
+    } catch (e) {
+        error('Style ', '[YMA Lint Error]');
+        error((e as Error).message);
+
+        throw e;
+    }
 }

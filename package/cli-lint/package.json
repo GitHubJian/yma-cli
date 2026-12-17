@@ -20,8 +20,8 @@
         "@babel/eslint-parser": "7.18.2",
         "@babel/eslint-plugin": "7.17.7",
         "@prettier/plugin-xml": "2.2.0",
-        "@typescript-eslint/eslint-plugin": "5.27.1",
-        "@typescript-eslint/parser": "5.27.1",
+        "@typescript-eslint/eslint-plugin": "6.21.0",
+        "@typescript-eslint/parser": "6.21.0",
         "chalk": "4.1.0",
         "eslint": "8.17.0",
         "eslint-config-prettier": "8.5.0",
@@ -45,7 +45,7 @@
         "@types/stylelint": "13.13.3"
     },
     "peerDependencies": {
-        "typescript": "^4.2.3"
+        "typescript": ">=4.3.5 <5.4.0"
     },
     "author": "xiaowensheng",
     "license": "ISC",

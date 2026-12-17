@@ -8,12 +8,11 @@ export function getVersion(filepath: string): string {
     const lines = content.split('\n').filter(v => v);
 
     let firstLine = lines[0];
-    let version = '1.0.0';
     if (firstLine.indexOf('# version') === 0) {
         let substr = firstLine.substring('# version'.length);
-        version = semver.valid(substr);
+        const version = semver.valid(substr);
 
-        if (!/\d+\.\d+\.\d+/.test(version)) {
+        if (!version || !/\d+\.\d+\.\d+/.test(version)) {
             throw 'Dockerfile 第一行不符合规范，Version 只支持正式的版本号，比如 1.0.0';
         }
 

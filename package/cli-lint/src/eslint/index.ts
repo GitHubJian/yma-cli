@@ -2,6 +2,7 @@ import path from 'path';
 import {ESLint} from 'eslint';
 import chalk from 'chalk';
 import table from 'text-table';
+import {error} from 'yma-shared-util';
 
 import isDir from '../util/is-dir';
 import findFiles from '../util/find-files';
@@ -195,7 +196,11 @@ export function formatLog(results: ESLint.LintResult[], cwd: string): string {
             },
         )
             .split('\n')
-            .map(el => el.replace(/(\d+)\s+(\d+)/u, (m, p1, p2) => chalk.dim(`${p1}:${p2}`)))
+            .map(el =>
+                el.replace(/(\d+)\s+(\d+)/u, (m, p1, p2) =>
+                    chalk.dim(`${p1}:${p2}`),
+                ),
+            )
             .join('\n')}\n\n`;
     });
 
@@ -204,7 +209,10 @@ export function formatLog(results: ESLint.LintResult[], cwd: string): string {
     return total > 0 ? chalk.reset(output) : '';
 }
 
-export default async function (filepaths: string[], cwd: string): Promise<ESLint.LintResult[]> {
+export default async function (
+    filepaths: string[],
+    cwd: string,
+): Promise<ESLint.LintResult[]> {
     const maps = classify(filepaths);
     const keys = Object.keys(maps);
     const results: ESLint.LintResult[] = [];
@@ -213,10 +221,17 @@ export default async function (filepaths: string[], cwd: string): Promise<ESLint
         const key = keys[i];
         const currentFilepaths = maps[key];
 
-        const curerntResults = await lint(currentFilepaths, key);
-        await ESLint.outputFixes(curerntResults);
+        try {
+            const curerntResults = await lint(currentFilepaths, key);
+            await ESLint.outputFixes(curerntResults);
 
-        results.push(...curerntResults);
+            results.push(...curerntResults);
+        } catch (e) {
+            error('ESLint ', '[YMA Lint Error]');
+            error((e as Error).message);
+
+            throw e;
+        }
     }
 
     return results;

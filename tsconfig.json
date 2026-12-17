@@ -16,7 +16,8 @@
             "@/*": ["src/*"]
         },
         "strict": true,
-        "outDir": "./dist"
+        "outDir": "./dist",
+        "skipLibCheck": true
     },
     "include": ["src", "test", "./package.json"],
     "exclude": ["node_modules"]
