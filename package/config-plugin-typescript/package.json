@@ -1,6 +1,6 @@
 {
     "name": "yma-config-plugin-typescript",
-    "version": "1.0.53",
+    "version": "3.0.0",
     "description": "",
     "main": "./dist/index.js",
     "scripts": {
@@ -24,7 +24,7 @@
     },
     "devDependencies": {
         "webpack": "5.70.0",
-        "yma-config-plugin": "^1.0.53"
+        "yma-config-plugin": "^3.0.0"
     },
     "keywords": [],
     "author": "",

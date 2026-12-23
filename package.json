@@ -1,6 +1,6 @@
 {
     "name": "cli-monorepo",
-    "version": "1.0.6",
+    "version": "3.0.0",
     "description": "YMA CLI 工具包",
     "main": "index.js",
     "scripts": {

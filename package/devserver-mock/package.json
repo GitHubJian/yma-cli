@@ -1,6 +1,6 @@
 {
     "name": "yma-devserver-mock",
-    "version": "1.0.53",
+    "version": "3.0.0",
     "description": "",
     "main": "./dist/index.js",
     "scripts": {
@@ -18,10 +18,10 @@
     ],
     "dependencies": {
         "path-to-regexp": "6.2.1",
-        "yma-shared-util": "^1.0.53"
+        "yma-shared-util": "^3.0.0"
     },
     "devDependencies": {
-        "yma-config-plugin": "^1.0.53"
+        "yma-config-plugin": "^3.0.0"
     },
     "keywords": [],
     "author": "",

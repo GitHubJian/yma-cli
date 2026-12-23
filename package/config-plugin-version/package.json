@@ -1,6 +1,6 @@
 {
     "name": "yma-config-plugin-version",
-    "version": "1.0.53",
+    "version": "3.0.0",
     "description": "",
     "main": "./dist/index.js",
     "scripts": {
@@ -18,11 +18,11 @@
     ],
     "dependencies": {
         "cheerio": "1.0.0-rc.12",
-        "yma-shared-util": "^1.0.53"
+        "yma-shared-util": "^3.0.0"
     },
     "devDependencies": {
         "html-webpack-plugin": "5.5.0",
-        "yma-config-plugin": "^1.0.53"
+        "yma-config-plugin": "^3.0.0"
     },
     "keywords": [],
     "author": "",

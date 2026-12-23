@@ -1,6 +1,6 @@
 {
     "name": "yma-babel-plugin-asyncchunk-name",
-    "version": "1.0.53",
+    "version": "3.0.0",
     "description": "",
     "main": "./src/index.js",
     "scripts": {

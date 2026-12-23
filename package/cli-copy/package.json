@@ -1,6 +1,6 @@
 {
     "name": "yma-cli-copy",
-    "version": "1.0.53",
+    "version": "3.0.0",
     "description": "",
     "main": "./dist/index.js",
     "scripts": {
@@ -14,7 +14,7 @@
     "dependencies": {
         "clipboardy": "2.3.0",
         "yma-package-manager": "1.0.3",
-        "yma-shared-util": "^1.0.53"
+        "yma-shared-util": "^3.0.0"
     },
     "files": [
         "bin",
